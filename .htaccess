@@ -1,0 +1,14 @@
+# Basic Auth for /server-stats/ — protects server-stats.html, index.html, and stats.php.
+# Password file lives outside the docroot and is created on the server only:
+#   htpasswd -c /etc/apache2/.htpasswd-radius-stats <username>
+#   chown root:www-data /etc/apache2/.htpasswd-radius-stats
+#   chmod 640 /etc/apache2/.htpasswd-radius-stats
+AuthType Basic
+AuthName "radius.center server stats"
+AuthUserFile /etc/apache2/.htpasswd-radius-stats
+Require valid-user
+
+# Defense in depth if credential files are ever copied into this directory.
+<FilesMatch "^\.ht">
+    Require all denied
+</FilesMatch>

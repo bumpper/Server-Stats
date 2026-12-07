@@ -1,0 +1,1867 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Server dashboard · radius.center</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<style>
+  :root {
+    --bg: #0a0f16;
+    --panel: #0f1823;
+    --panel-2: #122030;
+    --line: #1c2a3a;
+    --line-soft: rgba(148, 163, 184, .10);
+    --text: #e6edf5;
+    --muted: #93a4b8;
+    --dim: #64778c;
+    --brand: #2487ce;
+    --brand-soft: #46a7ea;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 520px at 12% -12%, #0f2333 0%, transparent 62%),
+      radial-gradient(900px 480px at 108% -20%, #101b2b 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand-soft); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .r { text-align: right; }
+  [hidden] { display: none !important; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 12px 26px;
+    background: rgba(9, 14, 21, .82);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 36px; height: 36px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(140deg, #1d5e93, #0e2a44 55%, #0c1c2d);
+    border: 1px solid #275a84;
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 4px 14px rgba(0,0,0,.35);
+  }
+  .logo svg { width: 22px; height: 22px; display: block; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .brand-name { font-weight: 650; letter-spacing: .2px; font-size: 15px; }
+  .brand-sub { color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+
+  .top-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #101a26;
+    font-size: 12.5px; font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--dim);
+    box-shadow: 0 0 0 3px rgba(148,163,184,.12);
+  }
+  .pill.is-online { color: #86efac; border-color: rgba(52,211,153,.38); background: rgba(16,185,129,.10); }
+  .pill.is-online .dot { background: var(--green); box-shadow: 0 0 0 3px rgba(52,211,153,.18); animation: pulse 2.4s ease-in-out infinite; }
+  .pill.is-offline { color: #fca5a5; border-color: rgba(248,113,113,.42); background: rgba(239,68,68,.10); }
+  .pill.is-offline .dot { background: var(--red); box-shadow: 0 0 0 3px rgba(248,113,113,.16); }
+  .pill.is-pending .dot { background: var(--amber); box-shadow: 0 0 0 3px rgba(251,191,36,.14); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(52,211,153,.20); }
+    50% { box-shadow: 0 0 0 6px rgba(52,211,153,.05); }
+  }
+  .updated { color: var(--dim); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid #26405a;
+    background: linear-gradient(180deg, #162536, #101c2a);
+    color: var(--text);
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .btn:hover { border-color: #33608a; background: linear-gradient(180deg, #1a2c40, #12202f); }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 2px solid var(--brand-soft); outline-offset: 2px; }
+  .btn[disabled] { opacity: .7; cursor: progress; }
+  .btn svg { width: 15px; height: 15px; }
+  .btn.is-busy svg { animation: spin 1s linear infinite; }
+  .btn-primary { border-color: #2a6da3; background: linear-gradient(180deg, #1c5f92, #14476e); }
+  .btn-primary:hover { border-color: #3b8ccb; background: linear-gradient(180deg, #2272ab, #174f79); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .wrap { max-width: 1560px; margin: 0 auto; padding: 20px 26px 34px; }
+
+  .banner {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1px solid rgba(248,113,113,.38);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(127,29,29,.22), rgba(69,10,10,.20));
+  }
+  .banner-icon {
+    flex: none; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(248,113,113,.18); color: #fca5a5;
+    font-weight: 800; font-size: 13px; margin-top: 1px;
+  }
+  .banner-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .banner-body strong { font-size: 13px; color: #fecaca; font-weight: 650; }
+  .banner-body span { color: #f0a8a8; font-size: 12.5px; overflow-wrap: anywhere; }
+
+  .boot-help {
+    margin: 18px 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #101b29, #0d1621);
+    padding: 26px 28px;
+  }
+  .boot-help h3 { margin: 0 0 8px; font-size: 17px; }
+  .boot-help p { margin: 0 0 12px; color: var(--muted); max-width: 900px; }
+  .boot-help code {
+    font-family: var(--mono); font-size: 12px;
+    background: #0b1420; border: 1px solid var(--line);
+    padding: 1px 6px; border-radius: 5px; color: #bcd0e6;
+  }
+  .boot-help ul { margin: 0 0 18px; padding-left: 20px; color: var(--muted); }
+  .boot-help li { margin: 5px 0; }
+  .boot-help .err { color: #fca5a5; overflow-wrap: anywhere; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .col-4 { grid-column: span 4; }
+  .col-5 { grid-column: span 5; }
+  .col-7 { grid-column: span 7; }
+  .col-8 { grid-column: span 8; }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, #101b28 0%, #0d1620 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.025) inset, 0 10px 26px rgba(0,0,0,.16);
+    padding: 16px 18px 18px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 11px; font-weight: 650;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-tag {
+    font-family: var(--mono); font-size: 10.5px; color: var(--dim);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px; padding: 2px 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%;
+  }
+
+  .hostline { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .host-name { font-size: 19px; font-weight: 650; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .host-ip { color: var(--dim); font-size: 11.5px; white-space: nowrap; }
+  .osline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .os-name { font-size: 13.5px; color: #c7d6e6; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 650; letter-spacing: .01em;
+    padding: 2.5px 8px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+    background: #0e1823;
+    cursor: default;
+  }
+  a.badge:hover { text-decoration: none; filter: brightness(1.15); }
+  .badge.is-ok { color: #86efac; border-color: rgba(52,211,153,.36); background: rgba(16,185,129,.10); }
+  .badge.is-warn { color: #fde68a; border-color: rgba(251,191,36,.42); background: rgba(245,158,11,.11); }
+  .badge.is-info { color: #93c5fd; border-color: rgba(96,165,250,.38); background: rgba(59,130,246,.11); }
+  .badge.is-muted { color: var(--dim); }
+  .note { color: var(--dim); font-size: 11.5px; margin-top: 6px; line-height: 1.45; }
+  .note a { color: #7fb6e8; }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    margin: 14px 0 0;
+  }
+  .spec-grid > div { min-width: 0; }
+  .spec-grid dt { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; margin: 0 0 1px; }
+  .spec-grid dd { margin: 0; font-size: 12.5px; font-family: var(--mono); color: #cfdbe8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .uptime-block {
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .uptime-label { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+  .uptime-value { font-size: 26px; font-weight: 600; letter-spacing: -.02em; margin-top: 1px; }
+  .uptime-since { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+  .quickfacts { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+  .server-clock {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: auto; padding-top: 12px;
+    color: var(--dim); font-size: 11.5px;
+  }
+  .server-clock .mono { color: var(--muted); }
+
+  .big-stat { display: flex; align-items: baseline; gap: 8px; }
+  .big { font-size: 32px; font-weight: 620; letter-spacing: -.03em; line-height: 1.1; }
+  .big-unit { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+
+  .bar {
+    --fill: var(--green);
+    position: relative;
+    height: 8px; border-radius: 999px;
+    background: #16222f;
+    overflow: hidden;
+    margin: 10px 0 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.35) inset;
+  }
+  .bar-fill {
+    height: 100%; width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--fill), color-mix(in srgb, var(--fill) 65%, #d1fae5));
+    transition: width .45s ease;
+  }
+  .bar.is-warn .bar-fill { background: linear-gradient(90deg, #eab308, #fbbf24); }
+  .bar.is-crit .bar-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
+  .bar-sm { height: 6px; margin: 8px 0 2px; }
+  .bar-sm .bar-fill { background: linear-gradient(90deg, #7c3aed, var(--violet)); }
+
+  .rows { display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+  .row > span:first-child { color: var(--muted); }
+  .row > span:last-child { font-family: var(--mono); color: #cddaea; text-align: right; }
+  .row .pct { color: var(--dim); font-size: 11px; margin-left: 4px; }
+
+  .spark { width: 100%; height: 48px; display: block; margin: 4px 0 2px; }
+  .spark-lg { height: 64px; }
+
+  .loadrow {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 8px; margin: 8px 0 10px;
+  }
+  .loadrow > div {
+    display: flex; flex-direction: column; gap: 1px;
+    border: 1px solid var(--line-soft); border-radius: 8px;
+    padding: 6px 9px; min-width: 0;
+  }
+  .mini-label { color: var(--dim); font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em; }
+  .loadrow .mono { font-size: 13px; color: #d7e3f1; }
+
+  .mini-table-wrap { margin-top: auto; }
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .mini-table th {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--dim); font-weight: 600; text-align: left;
+    padding: 4px 6px; border-bottom: 1px solid var(--line-soft);
+  }
+  .mini-table td { padding: 4px 6px; border-bottom: 1px solid var(--line-soft); color: #c5d3e2; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-table tr:last-child td { border-bottom: 0; }
+  .mini-table td.name { font-family: var(--sans); max-width: 130px; }
+
+  .net-readouts { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .net-readout { min-width: 150px; }
+  .net-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+  .arrow { display: inline-block; width: 14px; text-align: center; font-weight: 800; }
+  .arrow.down { color: var(--cyan); }
+  .arrow.up { color: var(--violet); }
+  .net-value { font-size: 30px; font-weight: 620; letter-spacing: -.02em; line-height: 1.2; margin-top: 1px; }
+  .net-sub { color: var(--dim); font-size: 11px; margin-top: 0; }
+  .net-totals { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; text-align: right; }
+  .net-totals > div { display: flex; gap: 10px; justify-content: flex-end; align-items: baseline; }
+  .net-totals span:first-child { color: var(--dim); }
+  .net-totals .mono { color: #c8d6e5; }
+
+  .chart-legend { display: flex; align-items: center; gap: 14px; margin: 10px 0 2px; font-size: 10.5px; color: var(--dim); }
+  .chart-legend .lg { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .chart-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .chart-window { margin-left: auto; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .data-table th {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--dim); font-weight: 600; text-align: left;
+    padding: 4px 6px; border-bottom: 1px solid var(--line-soft);
+    white-space: nowrap;
+  }
+  .data-table td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); color: #c5d3e2; vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: 0; }
+  .data-table .mono { font-size: 11.5px; }
+  .data-table-compact td { padding: 4px 5px; }
+  .data-table-compact th { padding: 3px 5px; }
+  .table-scroll { overflow: auto; }
+  .empty { color: var(--dim); font-size: 11.5px; padding: 8px 4px; }
+  .tag-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dim); margin-right: 6px; vertical-align: 1px;
+  }
+  .tag-dot.up { background: var(--green); }
+  .tag-dot.down { background: var(--red); }
+  .mini-use { display: flex; align-items: center; gap: 6px; min-width: 64px; }
+  .mini-bar { flex: 1; height: 5px; border-radius: 99px; background: #192736; overflow: hidden; min-width: 34px; }
+  .mini-bar i { display: block; height: 100%; background: var(--green); border-radius: inherit; }
+  .mini-bar i.warn { background: var(--amber); }
+  .mini-bar i.crit { background: var(--red); }
+  .mini-use span { font-family: var(--mono); font-size: 10.5px; color: var(--muted); width: 32px; text-align: right; }
+
+  .pkg-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .counts { display: flex; align-items: center; gap: 8px; }
+  .count {
+    display: inline-flex; align-items: baseline; gap: 5px;
+    border: 1px solid var(--line-soft); border-radius: 999px;
+    padding: 3px 10px; font-size: 11px; color: var(--muted);
+  }
+  .count strong { font-family: var(--mono); font-size: 12.5px; color: #dbe6f2; font-weight: 600; }
+  .count.is-warn { border-color: rgba(251,191,36,.34); background: rgba(245,158,11,.08); color: #fcd34d; }
+  .count.is-warn strong { color: #fde68a; }
+  .cached { color: var(--dim); font-size: 10.5px; }
+
+  .pkg-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .pkg-tools input[type="search"] {
+    flex: 1; min-width: 180px;
+    background: #0b1420; border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 11px;
+    color: var(--text); font: inherit; font-size: 12.5px;
+    min-height: 34px;
+  }
+  .pkg-tools input[type="search"]:focus { outline: none; border-color: #2f6b9c; box-shadow: 0 0 0 3px rgba(36,135,206,.16); }
+  .pkg-tools input::placeholder { color: var(--dim); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .knob {
+    width: 30px; height: 17px; border-radius: 999px;
+    background: #1a2837; border: 1px solid #2a3d52;
+    position: relative; transition: background .18s ease;
+    flex: none;
+  }
+  .switch .knob::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #7c8fa3; transition: left .18s ease, background .18s ease;
+  }
+  .switch input:checked + .knob { background: rgba(245,158,11,.22); border-color: rgba(251,191,36,.5); }
+  .switch input:checked + .knob::after { left: 15px; background: var(--amber); }
+  .switch input:focus-visible + .knob { outline: 2px solid var(--brand-soft); outline-offset: 2px; }
+
+  .pkg-head, .pkg-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 132px 150px;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .pkg-head {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--dim); padding: 4px 6px 6px;
+    border-bottom: 1px solid var(--line-soft);
+    position: sticky; top: 0; background: #0e1823; z-index: 2;
+  }
+  .pkg-list {
+    flex: 1 1 auto;
+    min-height: 240px;
+    max-height: 560px;
+    overflow: auto;
+    padding-right: 4px;
+    margin: 0 -4px;
+  }
+  .pkg-row { padding: 4px 6px; border-bottom: 1px solid rgba(148,163,184,.055); }
+  .pkg-row:hover { background: rgba(36,135,206,.07); }
+  .pkg-name { font-family: var(--mono); font-size: 11.5px; color: #cbd8e7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pkg-ver { font-family: var(--mono); font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pkg-new {
+    font-family: var(--mono); font-size: 10.5px; color: #6ee7b7;
+    background: rgba(16,185,129,.10); border: 1px solid rgba(52,211,153,.26);
+    border-radius: 999px; padding: 1px 8px; justify-self: start;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+  }
+  .pkg-row.is-upg { background: rgba(16,185,129,.035); }
+  .pkg-row.is-upg .pkg-name { color: #e5f3ec; }
+  .pkg-note { padding: 14px 6px; color: var(--dim); font-size: 12px; }
+  .pkg-note.is-err { color: #fca5a5; }
+  .pkg-status { color: var(--dim); font-size: 10.5px; padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--line-soft); }
+  .pkg-list::-webkit-scrollbar, .table-scroll::-webkit-scrollbar { width: 9px; height: 9px; }
+  .pkg-list::-webkit-scrollbar-thumb, .table-scroll::-webkit-scrollbar-thumb { background: #22344a; border-radius: 999px; border: 2px solid #0d1620; }
+  .pkg-list::-webkit-scrollbar-track, .table-scroll::-webkit-scrollbar-track { background: transparent; }
+
+  .hw-block { padding: 11px 0; border-top: 1px solid var(--line-soft); }
+  .hw-block:first-of-type { border-top: 0; padding-top: 2px; }
+  .hw-block h3 {
+    margin: 0 0 7px;
+    font-size: 10px; font-weight: 650;
+    letter-spacing: .13em; text-transform: uppercase; color: var(--dim);
+  }
+  .hw-block .spec-grid { margin-top: 0; gap: 7px 14px; }
+  .hw-block .spec-grid dd { font-size: 11.5px; }
+  .hw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: #c5d3e2; }
+  .hw-list li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .hw-list .slot { font-family: var(--mono); color: var(--dim); font-size: 10.5px; flex: none; }
+  .hw-list .txt { min-width: 0; overflow-wrap: anywhere; }
+  .hw-note { color: var(--dim); font-size: 11.5px; font-style: normal; }
+  .hw-note.warn { color: #e8c98a; }
+  .hw-details summary {
+    cursor: pointer; color: var(--muted); font-size: 10px;
+    text-transform: uppercase; letter-spacing: .13em;
+    list-style: none; display: flex; align-items: center; gap: 6px;
+    padding: 2px 0;
+  }
+  .hw-details summary::-webkit-details-marker { display: none; }
+  .hw-details summary::before { content: "▸"; color: var(--dim); transition: transform .15s ease; }
+  .hw-details[open] summary::before { transform: rotate(90deg); }
+  .hw-details .hw-list { margin-top: 8px; }
+  .hw-tag-inline { font-family: var(--mono); color: var(--dim); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .disk-name { font-family: var(--mono); font-size: 11px; color: #cbd8e7; white-space: nowrap; }
+  .disk-name .sub { color: var(--dim); }
+  .tiny { font-size: 10.5px; color: var(--dim); }
+  .iface-name { font-family: var(--mono); white-space: nowrap; }
+  .badge-mini {
+    font-size: 9px; text-transform: uppercase; letter-spacing: .08em;
+    border: 1px solid var(--line-soft); border-radius: 999px;
+    color: var(--dim); padding: 0 6px; margin-left: 5px;
+    display: inline-block; line-height: 15px;
+  }
+  .ip-cell { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin-top: 22px; padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--dim); font-size: 11px;
+  }
+  .foot .mono { color: var(--muted); }
+
+  /* Mobile: section jump nav, anchor offsets, smooth scrolling */
+  html { -webkit-text-size-adjust: 100%; }
+  .jump { display: none; }
+  .card { scroll-margin-top: 70px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+  @media (max-width: 1180px) {
+    .col-4 { grid-column: span 6; }
+    .col-5 { grid-column: span 6; }
+    .col-7 { grid-column: span 12; }
+    .col-8 { grid-column: span 6; }
+  }
+  @media (max-width: 760px) {
+    .topbar { padding: 10px 14px; }
+    .wrap { padding: 14px 14px 26px; }
+    .col-4, .col-5, .col-7, .col-8 { grid-column: span 12; }
+    .pkg-head, .pkg-row { grid-template-columns: minmax(0, 1fr) 108px 118px; }
+    .net-totals { text-align: left; align-items: flex-start; }
+    .net-totals > div { justify-content: flex-start; }
+    .updated { display: none; }
+    .brand-sub { display: none; }
+    .spec-grid { grid-template-columns: 1fr; }
+    .uptime-value { font-size: 23px; }
+    .big { font-size: 28px; }
+    .net-value { font-size: 26px; }
+
+    .jump {
+      display: flex; gap: 8px;
+      position: sticky; top: var(--topbar-h, 56px); z-index: 15;
+      margin: 0 -14px 12px; padding: 8px 14px;
+      overflow-x: auto;
+      background: rgba(9, 14, 21, .92);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .jump::-webkit-scrollbar { display: none; }
+    .jump a {
+      flex: none; display: inline-flex; align-items: center; min-height: 34px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: #0f1a27;
+      color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+    }
+    .jump a:hover { color: var(--text); border-color: #2a4560; text-decoration: none; }
+    .jump a:active { background: #152435; }
+    .card { scroll-margin-top: calc(var(--topbar-h, 56px) + 62px); }
+    .brand-name { font-size: 14px; }
+    .logo { width: 32px; height: 32px; border-radius: 9px; }
+    .logo svg { width: 20px; height: 20px; }
+    .data-table, .data-table .mono { font-size: 12px; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 9px 12px; gap: 10px; }
+    .wrap { padding: 12px 12px 22px; }
+    .jump { margin: 0 -12px 10px; padding: 7px 12px; }
+    .boot-help { padding: 18px 16px; }
+    .banner { padding: 10px 12px; }
+    .pkg-head { display: none; }
+    .pkg-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "name new" "ver new";
+      row-gap: 1px;
+      padding: 6px;
+      align-items: center;
+    }
+    .pkg-name { grid-area: name; white-space: normal; overflow-wrap: anywhere; }
+    .pkg-ver { grid-area: ver; }
+    .pkg-new { grid-area: new; }
+    .pkg-tools input[type="search"] { font-size: 16px; min-height: 42px; }
+    .pkg-tools { gap: 12px; }
+    .switch { min-height: 42px; font-size: 12.5px; }
+
+    /* Phones: two-line rows instead of squeezed table columns */
+    .net-table thead, .fs-table thead, .ports-table thead { display: none; }
+    .net-table tbody, .fs-table tbody, .ports-table tbody { display: block; }
+    .net-table tr, .fs-table tr, .ports-table tr {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2px 12px; padding: 9px 2px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .net-table tr:last-child, .fs-table tr:last-child, .ports-table tr:last-child { border-bottom: 0; }
+    .net-table td, .fs-table td, .ports-table td { display: block; padding: 0; border: 0; }
+    .net-table tr.is-empty, .fs-table tr.is-empty, .ports-table tr.is-empty { display: block; padding: 8px 2px; }
+
+    .net-table th:nth-child(3), .net-table td:nth-child(3) { display: none; }
+    .net-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 12.5px; }
+    .net-table td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; font-size: 12px; }
+    .net-table td:nth-child(4) { grid-column: 1; grid-row: 2; text-align: left; font-size: 11.5px; }
+    .net-table td:nth-child(5) { grid-column: 2; grid-row: 2; font-size: 11.5px; }
+    .net-table td:nth-child(4)::before { content: "↓ "; color: var(--cyan); font-weight: 700; }
+    .net-table td:nth-child(5)::before { content: "↑ "; color: var(--violet); font-weight: 700; }
+
+    .fs-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 12.5px; }
+    .fs-table td:nth-child(2) { display: none; }
+    .fs-table td:nth-child(5) { grid-column: 2; grid-row: 1; align-self: center; min-width: 108px; }
+    .fs-table td:nth-child(3) { grid-column: 1; grid-row: 2; font-size: 11.5px; color: var(--muted); }
+    .fs-table td:nth-child(4) { grid-column: 2; grid-row: 2; text-align: right; font-size: 11.5px; color: var(--muted); }
+    .fs-table td:nth-child(3)::before { content: "used "; color: var(--dim); }
+    .fs-table td:nth-child(4)::before { content: "free "; color: var(--dim); }
+
+    .disk-table th:nth-child(3), .disk-table td:nth-child(3),
+    .disk-table th:nth-child(4), .disk-table td:nth-child(4) { display: none; }
+    .ports-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 12.5px; }
+    .ports-table td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; font-size: 11px; color: var(--dim); }
+    .ports-table td:nth-child(3) {
+      grid-column: 1 / -1; grid-row: 2;
+      font-size: 10.5px; line-height: 1.5; color: var(--muted);
+      white-space: normal; overflow-wrap: anywhere;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#8ec9f2" stroke-width="1.6">
+        <circle cx="12" cy="12" r="8.2" opacity=".9"/>
+        <circle cx="12" cy="12" r="3.1" fill="#8ec9f2" stroke="none" opacity=".95"/>
+        <path d="M12 3.8v3.2M20.2 12h-3.1M12 20.2v-3.2M3.8 12h3.1" stroke-linecap="round" opacity=".65"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <span class="brand-name">radius.center</span>
+      <span class="brand-sub">server dashboard</span>
+    </span>
+  </div>
+  <div class="top-meta">
+    <span id="statusPill" class="pill is-pending" role="status" aria-live="polite">
+      <span class="dot"></span><span id="statusText">Connecting…</span>
+    </span>
+    <span class="updated" id="lastUpdated">Awaiting first sample</span>
+    <button id="refreshBtn" class="btn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2.34 5.66"/>
+        <path d="M20 4v7h-7"/>
+      </svg>
+      <span id="refreshLabel">Refresh</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="offlineBanner" class="banner" role="alert" hidden>
+    <div class="banner-icon" aria-hidden="true">!</div>
+    <div class="banner-body">
+      <strong id="bannerTitle">Server unreachable</strong>
+      <span id="bannerDetail"></span>
+    </div>
+  </div>
+
+  <section id="bootHelp" class="boot-help" hidden>
+    <h3>Waiting for the stats collector</h3>
+    <p>
+      This page reads live data from <code>stats.php</code> in the same folder. The request to
+      <code id="helpUrl">stats.php?section=live</code> failed: <span id="helpError" class="err mono"></span>
+    </p>
+    <ul>
+      <li>Upload <code>server-stats.html</code> and <code>stats.php</code> together into <code>/server-stats/</code>.</li>
+      <li>Make sure PHP is enabled for the site and <code>shell_exec</code> is not disabled.</li>
+      <li>If the server is rebooting or offline, this page reconnects automatically.</li>
+    </ul>
+    <button id="bootRetry" class="btn btn-primary" type="button">Retry now</button>
+  </section>
+
+  <nav class="jump" id="jumpNav" aria-label="Jump to section">
+    <a href="#card-status">Status</a>
+    <a href="#card-cpu">CPU</a>
+    <a href="#card-mem">Memory</a>
+    <a href="#card-net">Network</a>
+    <a href="#card-fs">Storage</a>
+    <a href="#card-hw">Hardware</a>
+    <a href="#card-pkg">Packages</a>
+  </nav>
+
+  <div id="dash" class="grid">
+    <article class="card col-4" id="card-status" aria-labelledby="h-status">
+      <header class="card-head">
+        <h2 id="h-status">Server status</h2>
+        <span class="card-tag" id="serverTag">—</span>
+      </header>
+      <div class="hostline">
+        <div class="host-name" id="hostName">—</div>
+        <div class="host-ip mono" id="hostIp">—</div>
+      </div>
+      <div class="osline">
+        <span class="os-name" id="osPretty">—</span>
+        <a id="osUpdateBadge" class="badge is-muted" href="#" target="_blank" rel="noopener noreferrer" hidden>checking</a>
+        <span id="osUpdateBadgeText" class="badge is-muted">checking updates…</span>
+      </div>
+      <div class="note" id="osUpdateNote">—</div>
+      <dl class="spec-grid">
+        <div><dt>Kernel</dt><dd id="specKernel">—</dd></div>
+        <div><dt>Architecture</dt><dd id="specArch">—</dd></div>
+        <div><dt>Virtualization</dt><dd id="specVirt">—</dd></div>
+        <div><dt>Machine</dt><dd id="specMachine">—</dd></div>
+        <div><dt>Web server</dt><dd id="specWeb">—</dd></div>
+        <div><dt>PHP</dt><dd id="specPhp">—</dd></div>
+      </dl>
+      <div class="uptime-block">
+        <div class="uptime-label">Uptime since last boot</div>
+        <div class="uptime-value mono" id="uptimeValue">—</div>
+        <div class="uptime-since" id="uptimeSince">—</div>
+      </div>
+      <div class="quickfacts">
+        <div class="row"><span>Processes</span><span id="procCount">—</span></div>
+        <div class="row"><span>Default interface</span><span id="defaultIf">—</span></div>
+      </div>
+      <div class="server-clock">
+        <span>Server time</span>
+        <span class="mono" id="serverClock">—</span>
+      </div>
+    </article>
+
+    <article class="card col-4" id="card-cpu" aria-labelledby="h-cpu">
+      <header class="card-head">
+        <h2 id="h-cpu">CPU</h2>
+        <span class="card-tag" id="cpuTag">—</span>
+      </header>
+      <div class="big-stat"><span class="big mono" id="cpuPct">—</span><span class="big-unit">used</span></div>
+      <div class="bar" id="cpuBarWrap"><div class="bar-fill" id="cpuBar"></div></div>
+      <div class="rows">
+        <div class="row"><span>Model</span><span id="cpuModel">—</span></div>
+        <div class="row"><span>Topology</span><span id="cpuTopo">—</span></div>
+        <div class="row"><span>Cache</span><span id="cpuCache">—</span></div>
+      </div>
+      <canvas id="cpuChart" class="spark" aria-hidden="true"></canvas>
+      <div class="loadrow">
+        <div><span class="mini-label">Load 1m</span><span class="mono" id="load1">—</span></div>
+        <div><span class="mini-label">Load 5m</span><span class="mono" id="load5">—</span></div>
+        <div><span class="mini-label">Load 15m</span><span class="mono" id="load15">—</span></div>
+      </div>
+      <div class="mini-table-wrap">
+        <table class="mini-table">
+          <thead><tr><th>PID</th><th>Process</th><th class="r">CPU</th><th class="r">MEM</th></tr></thead>
+          <tbody id="procRows">
+            <tr><td colspan="4" class="empty">Waiting for sample…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card col-4" id="card-mem" aria-labelledby="h-mem">
+      <header class="card-head">
+        <h2 id="h-mem">Memory</h2>
+        <span class="card-tag" id="ramTag">—</span>
+      </header>
+      <div class="big-stat"><span class="big mono" id="ramPct">—</span><span class="big-unit">used</span></div>
+      <div class="bar" id="ramBarWrap"><div class="bar-fill" id="ramBar"></div></div>
+      <div class="rows">
+        <div class="row"><span>Total</span><span id="ramTotal">—</span></div>
+        <div class="row"><span>Used</span><span id="ramUsed">—</span></div>
+        <div class="row"><span>Free</span><span id="ramFree">—</span></div>
+        <div class="row"><span>Available</span><span id="ramAvail">—</span></div>
+        <div class="row"><span>Buffers</span><span id="ramBuffers">—</span></div>
+        <div class="row"><span>Cached</span><span id="ramCached">—</span></div>
+      </div>
+      <canvas id="ramChart" class="spark" aria-hidden="true"></canvas>
+      <div class="swap">
+        <div class="row" style="margin-top:auto"><span>Swap used</span><span id="swapUsed">—</span></div>
+        <div class="bar bar-sm" id="swapBarWrap"><div class="bar-fill" id="swapBar"></div></div>
+      </div>
+      <div class="note">Used = total − available; reclaimable cache counts toward available.</div>
+    </article>
+
+    <article class="card col-8" id="card-net" aria-labelledby="h-net">
+      <header class="card-head">
+        <h2 id="h-net">Network</h2>
+        <span class="card-tag" id="netTag">—</span>
+      </header>
+      <div class="net-readouts">
+        <div class="net-readout">
+          <div class="net-label"><span class="arrow down" aria-hidden="true">↓</span> Download</div>
+          <div class="net-value mono" id="netDown">—</div>
+          <div class="net-sub mono" id="netDownSub">—</div>
+        </div>
+        <div class="net-readout">
+          <div class="net-label"><span class="arrow up" aria-hidden="true">↑</span> Upload</div>
+          <div class="net-value mono" id="netUp">—</div>
+          <div class="net-sub mono" id="netUpSub">—</div>
+        </div>
+        <div class="net-totals">
+          <div><span>Received since boot</span><span class="mono" id="netDownTotal">—</span></div>
+          <div><span>Sent since boot</span><span class="mono" id="netUpTotal">—</span></div>
+        </div>
+      </div>
+      <div class="chart-legend">
+        <span class="lg"><i style="background:var(--cyan)"></i>Download</span>
+        <span class="lg"><i style="background:var(--violet)"></i>Upload</span>
+        <span class="chart-window">rolling window · last 10 min</span>
+      </div>
+      <canvas id="netChart" class="spark spark-lg" aria-hidden="true"></canvas>
+      <div class="table-scroll">
+        <table class="data-table net-table">
+          <thead><tr><th>Interface</th><th>State</th><th>Link</th><th class="r">Received</th><th class="r">Sent</th></tr></thead>
+          <tbody id="netRows"><tr><td colspan="5" class="empty">Waiting for sample…</td></tr></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card col-4" id="card-fs" aria-labelledby="h-fs">
+      <header class="card-head">
+        <h2 id="h-fs">Storage</h2>
+        <span class="card-tag" id="fsTag">—</span>
+      </header>
+      <div class="big-stat"><span class="big mono" id="fsPct">—</span><span class="big-unit">used</span></div>
+      <div class="bar" id="fsBarWrap"><div class="bar-fill" id="fsBar"></div></div>
+      <div class="rows">
+        <div class="row"><span>Total</span><span id="fsTotal">—</span></div>
+        <div class="row"><span>Used</span><span id="fsUsed">—</span></div>
+        <div class="row"><span>Free</span><span id="fsFree">—</span></div>
+      </div>
+      <div class="table-scroll" style="margin-top:12px">
+        <table class="data-table data-table-compact fs-table">
+          <thead><tr><th>Mount</th><th class="r">Size</th><th class="r">Used</th><th class="r">Avail</th><th>Use</th></tr></thead>
+          <tbody id="fsRows"><tr><td colspan="5" class="empty">Waiting for sample…</td></tr></tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card col-5" id="card-hw" aria-labelledby="h-hw">
+      <header class="card-head">
+        <h2 id="h-hw">Hardware</h2>
+        <span class="card-tag" id="hwTag">—</span>
+      </header>
+
+      <div class="hw-note warn" id="hwError" hidden></div>
+      <div id="hwBody">
+
+      <section class="hw-block">
+        <h3>CPU</h3>
+        <dl class="spec-grid" id="hwCpu"></dl>
+      </section>
+
+      <section class="hw-block">
+        <h3>GPU</h3>
+        <div id="hwGpu"><span class="hw-note">Waiting for inventory…</span></div>
+      </section>
+
+      <section class="hw-block">
+        <h3>Memory modules</h3>
+        <div id="hwMem"><span class="hw-note">Waiting for inventory…</span></div>
+      </section>
+
+      <section class="hw-block">
+        <h3>Disks</h3>
+        <div id="hwDisks"><span class="hw-note">Waiting for inventory…</span></div>
+      </section>
+
+      <section class="hw-block">
+        <h3>Network ports</h3>
+        <div id="hwPorts"><span class="hw-note">Waiting for inventory…</span></div>
+      </section>
+
+      <section class="hw-block">
+        <h3>USB devices</h3>
+        <div id="hwUsb"><span class="hw-note">Waiting for inventory…</span></div>
+      </section>
+
+      <details class="hw-block hw-details">
+        <summary>PCI devices <span class="hw-tag-inline" id="hwPciCount"></span></summary>
+        <ul class="hw-list" id="hwPci"></ul>
+      </details>
+      </div>
+    </article>
+
+    <article class="card col-7" id="card-pkg" aria-labelledby="h-pkg">
+      <header class="card-head">
+        <h2 id="h-pkg">Installed packages</h2>
+        <span class="card-tag" id="pkgTag">—</span>
+      </header>
+      <div class="pkg-controls">
+        <div class="counts">
+          <span class="count"><strong id="pkgTotal">—</strong> installed</span>
+          <span class="count is-warn"><strong id="pkgUpg">—</strong> upgradable</span>
+        </div>
+        <span class="cached" id="pkgChecked">—</span>
+      </div>
+      <div class="pkg-tools">
+        <input id="pkgSearch" type="search" placeholder="Filter by name or version…" autocomplete="off" spellcheck="false" aria-label="Filter packages">
+        <label class="switch">
+          <input type="checkbox" id="pkgOnlyUpg">
+          <span class="knob" aria-hidden="true"></span>
+          Upgradable only
+        </label>
+      </div>
+      <div class="pkg-head" aria-hidden="true"><span>Package</span><span>Installed</span><span>Newer available</span></div>
+      <div class="pkg-list" id="pkgList" role="list">
+        <div class="pkg-note" id="pkgNote">Waiting for package inventory…</div>
+      </div>
+      <div class="pkg-status" id="pkgStatus">—</div>
+    </article>
+
+  </div>
+
+  <footer class="foot">
+    <span>radius-stats <span class="mono" id="appVersion">1.0.0</span> · stats.php collector</span>
+    <span>Live sample every 5 s · packages cached 10 min · hardware cached 1 h</span>
+    <span class="mono" id="footerStamp">—</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LIVE_URL = "stats.php?section=live";
+  var INV_URL = "stats.php?section=inventory";
+  var POLL_MS = 5000;
+  var INV_MAX_AGE_MS = 5 * 60 * 1000;
+  var HIST_MAX = 120;
+
+  var S = {
+    live: null,
+    inv: null,
+    invAt: 0,
+    invErrAt: 0,
+    invError: null,
+    lastOk: 0,
+    bootTime: null,
+    offset: 0,
+    tz: null,
+    tzLabel: "",
+    offline: false,
+    busy: false,
+    manualQueued: false,
+    invLoading: false,
+    pkgRows: [],
+    pkgError: null,
+    hist: { cpu: [], ram: [], down: [], up: [] }
+  };
+
+  // ---------- formatting ----------
+  var BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+
+  function fmtBytes(n, digits) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    n = Math.max(0, n);
+    var i = 0;
+    while (n >= 1024 && i < BYTE_UNITS.length - 1) { n /= 1024; i++; }
+    var d = i === 0 ? 0 : (digits === undefined ? 1 : digits);
+    return n.toFixed(d) + " " + BYTE_UNITS[i];
+  }
+
+  function fmtBitRate(bytesPerSec) {
+    if (bytesPerSec === null || bytesPerSec === undefined || !isFinite(bytesPerSec)) return "—";
+    var b = Math.max(0, bytesPerSec * 8);
+    if (b < 1000) return Math.round(b) + " b/s";
+    if (b < 1e6) return (b / 1e3).toFixed(b < 1e4 ? 1 : 1) + " Kb/s";
+    if (b < 1e9) return (b / 1e6).toFixed(b < 1e7 ? 2 : 1) + " Mb/s";
+    return (b / 1e9).toFixed(2) + " Gb/s";
+  }
+
+  function fmtLink(mbps) {
+    if (!mbps) return "—";
+    return mbps >= 1000 ? (mbps / 1000) + " Gb/s" : mbps + " Mb/s";
+  }
+
+  function pctOf(part, total) {
+    if (!total || total <= 0 || part === null || part === undefined) return null;
+    return Math.max(0, Math.min(100, part / total * 100));
+  }
+
+  function fmtPct(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    return v.toFixed(1) + "%";
+  }
+
+  function fmtBytesPct(bytes, total) {
+    var p = pctOf(bytes, total);
+    return fmtBytes(bytes) + (p === null ? "" : " · " + fmtPct(p));
+  }
+
+  function fmtUptime(sec) {
+    if (sec === null || sec === undefined || !isFinite(sec) || sec < 0) return "—";
+    sec = Math.floor(sec);
+    var d = Math.floor(sec / 86400);
+    var h = Math.floor(sec % 86400 / 3600);
+    var m = Math.floor(sec % 3600 / 60);
+    var s = sec % 60;
+    if (d > 0) return d + "d " + pad(h) + "h " + pad(m) + "m";
+    if (h > 0) return h + "h " + pad(m) + "m " + pad(s) + "s";
+    if (m > 0) return m + "m " + pad(s) + "s";
+    return s + "s";
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function tzName(tz) {
+    if (!tz) return "";
+    try {
+      var parts = new Intl.DateTimeFormat(undefined, { timeZone: tz, timeZoneName: "short" }).formatToParts(new Date());
+      for (var i = 0; i < parts.length; i++) if (parts[i].type === "timeZoneName") return parts[i].value;
+    } catch (e) { /* ignore */ }
+    return tz;
+  }
+
+  function fmtDate(epoch, withTime) {
+    if (!epoch) return "—";
+    try {
+      return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: withTime ? "short" : undefined,
+        timeZone: S.tz || undefined
+      }).format(new Date(epoch * 1000));
+    } catch (e) {
+      return new Date(epoch * 1000).toLocaleString();
+    }
+  }
+
+  function fmtClock(epoch) {
+    try {
+      return new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+        timeZone: S.tz || undefined
+      }).format(new Date(epoch * 1000));
+    } catch (e) {
+      return new Date(epoch * 1000).toLocaleTimeString();
+    }
+  }
+
+  function serverNow() { return Date.now() / 1000 + S.offset; }
+
+  function setText(id, text) { var n = $(id); if (n) n.textContent = (text === null || text === undefined || text === "") ? "—" : text; }
+  function setTitle(id, text) { var n = $(id); if (n) { if (text) n.title = text; else n.removeAttribute("title"); } }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function clearNode(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  function linkNode(href, text) {
+    var a = document.createElement("a");
+    if (href && /^https?:\/\//.test(href)) a.href = href;
+    a.textContent = text;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+
+  function setBar(barId, pct) {
+    var fill = $(barId);
+    if (!fill) return;
+    var wrap = fill.parentElement;
+    var v = (pct === null || pct === undefined || !isFinite(pct)) ? 0 : Math.max(0, Math.min(100, pct));
+    fill.style.width = v + "%";
+    wrap.classList.remove("is-warn", "is-crit");
+    if (pct !== null && pct !== undefined && isFinite(pct)) {
+      if (pct >= 90) wrap.classList.add("is-crit");
+      else if (pct >= 75) wrap.classList.add("is-warn");
+    }
+  }
+
+  // ---------- fetch ----------
+  function fetchJSON(url, timeoutMs) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 15000);
+    return fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now(), {
+      cache: "no-store",
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) {
+        var failure = new Error("HTTP " + res.status + " " + res.statusText);
+        failure.status = res.status;
+        throw failure;
+      }
+      return res.json();
+    }).catch(function (err) {
+      clearTimeout(timer);
+      if (err && err.name === "AbortError") throw new Error("request timed out");
+      throw err;
+    });
+  }
+
+  function errorText(err) {
+    if (!err) return "unknown error";
+    if (typeof err === "string") return err;
+    return err.message || String(err);
+  }
+
+  function authHint(err) {
+    return err && err.status === 401
+      ? "Sign-in required — reload this page and enter the server-stats credentials"
+      : null;
+  }
+
+  // ---------- status / banner ----------
+  function setPill(state, text) {
+    var pill = $("statusPill");
+    pill.className = "pill " + (state === "online" ? "is-online" : state === "offline" ? "is-offline" : "is-pending");
+    $("statusText").textContent = text;
+  }
+
+  function markOnline() {
+    S.offline = false;
+    setPill("online", "Online");
+    $("offlineBanner").hidden = true;
+    $("lastUpdated").textContent = "Updated " + fmtClock(Date.now() / 1000);
+  }
+
+  function markOffline(err) {
+    S.offline = true;
+    setPill("offline", "Offline");
+    $("lastUpdated").textContent = S.lastOk ? "Last contact " + fmtClock(S.lastOk / 1000) : "No contact yet";
+    if (!S.live) {
+      showBootHelp(err);
+      return;
+    }
+    var banner = $("offlineBanner");
+    banner.hidden = false;
+    var hint = authHint(err);
+    $("bannerTitle").textContent = (hint ? "Sign-in required" : "Server unreachable") + " — showing the last known sample";
+    var last = S.live && S.live.generated ? fmtClock(S.live.generated) : "unknown";
+    $("bannerDetail").textContent =
+      (hint || errorText(err)) + ". Last sample at " + last + (S.tzLabel ? " " + S.tzLabel : "") +
+      ". Retrying every 5 seconds.";
+  }
+
+  function showBootHelp(err) {
+    $("dash").hidden = true;
+    $("bootHelp").hidden = false;
+    var jump = $("jumpNav");
+    if (jump) jump.hidden = true;
+    var url = "stats.php?section=live";
+    try {
+      if (location.protocol === "file:") {
+        $("helpUrl").textContent = "stats.php (local file preview cannot execute PHP)";
+      } else {
+        $("helpUrl").textContent = new URL(url, location.href).href;
+      }
+    } catch (e) { $("helpUrl").textContent = url; }
+    $("helpError").textContent = authHint(err) || errorText(err);
+  }
+
+  function hideBootHelp() {
+    $("bootHelp").hidden = true;
+    $("dash").hidden = false;
+    var jump = $("jumpNav");
+    if (jump) jump.hidden = false;
+  }
+
+  function setBusy(busy) {
+    var btn = $("refreshBtn");
+    btn.disabled = busy;
+    btn.classList.toggle("is-busy", busy);
+    $("refreshLabel").textContent = busy ? "Refreshing…" : "Refresh";
+  }
+
+  // ---------- live render ----------
+  function applyLive(env) {
+    var live = env.live;
+    if (!live) throw new Error("Response did not include live stats");
+    S.live = live;
+    S.lastOk = Date.now();
+    S.bootTime = live.bootTime;
+    S.offset = (typeof live.generated === "number") ? live.generated - Date.now() / 1000 : 0;
+    var sys = live.system || {};
+    if (env.timezone) { S.tz = env.timezone; S.tzLabel = tzName(env.timezone); }
+    else if (sys.timezone) { S.tz = sys.timezone; S.tzLabel = tzName(sys.timezone); }
+
+    hideBootHelp();
+    markOnline();
+    renderStatus(live, sys);
+    renderCpu(live);
+    renderMemory(live);
+    renderNetwork(live);
+    renderStorage(live);
+    renderProcesses(live);
+
+    S.hist.cpu.push(live.cpu && live.cpu.usagePercent !== null ? live.cpu.usagePercent : 0);
+    var mem = live.memory || {};
+    S.hist.ram.push(pctOf(mem.used, mem.total) || 0);
+    S.hist.down.push((live.network && live.network.downRate) || 0);
+    S.hist.up.push((live.network && live.network.upRate) || 0);
+    ["cpu", "ram", "down", "up"].forEach(function (k) {
+      if (S.hist[k].length > HIST_MAX) S.hist[k].splice(0, S.hist[k].length - HIST_MAX);
+    });
+    drawCharts();
+
+    $("footerStamp").textContent = "sample " + fmtDate(live.generated, true) + (S.tzLabel ? " " + S.tzLabel : "");
+  }
+
+  function renderStatus(live, sys) {
+    setText("hostName", sys.hostname);
+    setText("hostIp", live.network && live.network.primaryIp ? live.network.primaryIp : null);
+    setTitle("hostName", sys.hostname);
+    var tag = [];
+    if (sys.virtualization) tag.push(sys.virtualization);
+    if (sys.chassis) tag.push(sys.chassis);
+    setText("serverTag", tag.length ? tag.join(" · ") : (sys.osName || "server"));
+
+    setText("osPretty", sys.osPretty || sys.osName);
+    setTitle("osPretty", sys.osPretty);
+
+    setText("specKernel", sys.kernel);
+    setText("specArch", sys.arch);
+    setText("specVirt", sys.virtualization || "bare metal");
+    var machine = [sys.hardwareVendor, sys.hardwareModel].filter(Boolean).join(" ");
+    setText("specMachine", machine || null);
+    setTitle("specMachine", machine);
+    setText("specWeb", sys.webServer);
+    setText("specPhp", sys.php);
+    var load = live.load || {};
+    setText("procCount", load.total !== null && load.total !== undefined
+      ? load.total + (load.running !== null && load.running !== undefined ? " (" + load.running + " running)" : "")
+      : null);
+    setText("defaultIf", live.network && live.network.defaultInterface ? live.network.defaultInterface : null);
+    setText("uptimeValue", fmtUptime(S.bootTime ? serverNow() - S.bootTime : live.uptimeSeconds));
+    if (live.bootTime) {
+      setText("uptimeSince", "Booted " + fmtDate(live.bootTime, true) + (S.tzLabel ? " " + S.tzLabel : ""));
+    } else {
+      setText("uptimeSince", null);
+    }
+    $("serverClock").textContent = fmtClock(serverNow()) + (S.tzLabel ? " " + S.tzLabel : "");
+  }
+
+  function renderCpu(live) {
+    var c = live.cpu || {};
+    var load = live.load || {};
+    setText("cpuPct", c.usagePercent === null || c.usagePercent === undefined ? "—" : c.usagePercent.toFixed(1) + "%");
+    setBar("cpuBar", c.usagePercent);
+    setText("cpuModel", c.model);
+    setTitle("cpuModel", c.vendor ? c.model + " (" + c.vendor + ")" : c.model);
+    var topo = [];
+    if (c.cpus) topo.push(c.cpus + " vCPU");
+    if (c.sockets) topo.push(c.sockets + " socket" + (c.sockets > 1 ? "s" : ""));
+    if (c.threadsPerCore) topo.push(c.threadsPerCore + " thread/core");
+    setText("cpuTopo", topo.join(" · "));
+    setText("cpuCache", c.cacheL3 || (c.maxMhz ? c.maxMhz + " MHz" : null));
+    setText("cpuTag", c.cpus ? c.cpus + " vCPU" : "—");
+    setText("load1", load.one !== null && load.one !== undefined ? load.one.toFixed(2) : "—");
+    setText("load5", load.five !== null && load.five !== undefined ? load.five.toFixed(2) : "—");
+    setText("load15", load.fifteen !== null && load.fifteen !== undefined ? load.fifteen.toFixed(2) : "—");
+  }
+
+  function renderMemory(live) {
+    var m = live.memory || {};
+    var usedPct = pctOf(m.used, m.total);
+    setText("ramPct", fmtPct(usedPct));
+    setBar("ramBar", usedPct);
+    setText("ramTag", fmtBytes(m.total) + " total");
+    setText("ramTotal", fmtBytes(m.total) + (m.total ? " · 100%" : ""));
+    setText("ramUsed", fmtBytesPct(m.used, m.total));
+    setText("ramFree", fmtBytesPct(m.free, m.total));
+    setText("ramAvail", fmtBytesPct(m.available, m.total));
+    setText("ramBuffers", fmtBytes(m.buffers));
+    setText("ramCached", fmtBytes(m.cached));
+    var swapPct = pctOf(m.swapUsed, m.swapTotal);
+    setText("swapUsed", m.swapTotal ? fmtBytes(m.swapUsed) + " / " + fmtBytes(m.swapTotal) + " · " + fmtPct(swapPct) : "no swap configured");
+    setBar("swapBar", swapPct || 0);
+    $("swapBarWrap").hidden = !m.swapTotal;
+  }
+
+  function renderNetwork(live) {
+    var n = live.network || {};
+    setText("netDown", fmtBitRate(n.downRate));
+    setText("netUp", fmtBitRate(n.upRate));
+    setText("netDownSub", n.downRate === null || n.downRate === undefined ? "—" : fmtBytes(n.downRate) + "/s");
+    setText("netUpSub", n.upRate === null || n.upRate === undefined ? "—" : fmtBytes(n.upRate) + "/s");
+    setText("netDownTotal", fmtBytes(n.downTotal));
+    setText("netUpTotal", fmtBytes(n.upTotal));
+    setText("netTag", (n.defaultInterface || "no default route") + (n.sampleSeconds ? " · " + n.sampleSeconds + " s sample" : ""));
+
+    var tbody = $("netRows");
+    clearNode(tbody);
+    var ifaces = n.interfaces || [];
+    if (!ifaces.length) {
+      var tr0 = el("tr");
+      tr0.className = "is-empty";
+      var td0 = el("td", "empty", "No network interfaces reported.");
+      td0.colSpan = 5;
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+      return;
+    }
+    ifaces.forEach(function (i) {
+      var tr = el("tr");
+      var name = el("td", "iface-name");
+      name.appendChild(document.createTextNode(i.name));
+      if (i.default) name.appendChild(el("span", "badge-mini", "default"));
+      tr.appendChild(name);
+
+      var state = el("td");
+      var dot = el("span", "tag-dot " + ((i.state || "").toUpperCase() === "UP" ? "up" : "down"));
+      state.appendChild(dot);
+      state.appendChild(document.createTextNode(i.state || "unknown"));
+      tr.appendChild(state);
+
+      var linkTd = el("td", "mono", fmtLink(i.speedMbps));
+      if (i.virtual) linkTd.appendChild(el("span", "badge-mini", "virtual"));
+      tr.appendChild(linkTd);
+      tr.appendChild(el("td", "mono r", fmtBytes(i.rxTotal)));
+      tr.appendChild(el("td", "mono r", fmtBytes(i.txTotal)));
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderStorage(live) {
+    var st = live.storage || {};
+    var usedPct = pctOf(st.used, st.total);
+    setText("fsPct", fmtPct(usedPct));
+    setBar("fsBar", usedPct);
+    var count = (st.filesystems || []).length;
+    setText("fsTag", count + " filesystem" + (count === 1 ? "" : "s"));
+    setText("fsTotal", fmtBytes(st.total) + (st.total ? " · 100%" : ""));
+    setText("fsUsed", fmtBytesPct(st.used, st.total));
+    setText("fsFree", fmtBytesPct(st.free, st.total));
+
+    var tbody = $("fsRows");
+    clearNode(tbody);
+    var list = st.filesystems || [];
+    if (!list.length) {
+      var tr0 = el("tr");
+      tr0.className = "is-empty";
+      var td0 = el("td", "empty", "No filesystems reported.");
+      td0.colSpan = 5;
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+      return;
+    }
+    list.forEach(function (fs) {
+      var tr = el("tr");
+      var mountTd = el("td", "mono", fs.mount);
+      mountTd.title = fs.source + " (" + fs.fstype + ")";
+      tr.appendChild(mountTd);
+      tr.appendChild(el("td", "mono r", fmtBytes(fs.size)));
+      tr.appendChild(el("td", "mono r", fmtBytes(fs.used)));
+      var availTd = el("td", "mono r", fmtBytes(fs.avail));
+      tr.appendChild(availTd);
+      var useTd = el("td");
+      var wrap = el("div", "mini-use");
+      var bar = el("div", "mini-bar");
+      var fill = el("i");
+      fill.style.width = Math.max(0, Math.min(100, fs.usePercent || 0)) + "%";
+      if (fs.usePercent >= 90) fill.className = "crit";
+      else if (fs.usePercent >= 75) fill.className = "warn";
+      bar.appendChild(fill);
+      wrap.appendChild(bar);
+      wrap.appendChild(el("span", null, fmtPct(fs.usePercent)));
+      useTd.appendChild(wrap);
+      tr.appendChild(useTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderProcesses(live) {
+    var tbody = $("procRows");
+    clearNode(tbody);
+    var list = live.processes || [];
+    if (!list.length) {
+      var tr0 = el("tr");
+      var td0 = el("td", "empty", "No process sample.");
+      td0.colSpan = 4;
+      tr0.appendChild(td0);
+      tbody.appendChild(tr0);
+      return;
+    }
+    list.forEach(function (p) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, String(p.pid)));
+      tr.appendChild(el("td", "name", p.name));
+      tr.appendChild(el("td", "r", (p.cpuPercent || 0).toFixed(1) + "%"));
+      tr.appendChild(el("td", "r", (p.memPercent || 0).toFixed(1) + "%"));
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---------- inventory render ----------
+  function renderInventory() {
+    var inv = S.inv;
+    if (!inv) return;
+    if (inv.system && inv.system.timezone && !S.tz) { S.tz = inv.system.timezone; S.tzLabel = tzName(S.tz); }
+    renderOsUpdate(inv.osUpdate);
+    renderPackages(inv.packages);
+    renderHardware(inv.hardware);
+  }
+
+  function renderInventoryError() {
+    S.pkgError = S.invError;
+    if (!S.inv) {
+      var note = $("pkgNote");
+      if (note) {
+        note.classList.add("is-err");
+        note.textContent = "Inventory unavailable: " + errorText(S.invError);
+      }
+      $("pkgStatus").textContent = "Live stats keep running; inventory retries automatically.";
+      var hwError = $("hwError");
+      if (hwError) {
+        hwError.hidden = false;
+        hwError.textContent = "Inventory unavailable: " + errorText(S.invError) + ". Live stats keep running; detail retries automatically.";
+      }
+      var hwBody = $("hwBody");
+      if (hwBody) hwBody.hidden = true;
+      var badgeText = $("osUpdateBadgeText");
+      if (badgeText) { badgeText.className = "badge is-muted"; badgeText.textContent = "update check unavailable"; }
+      setText("pkgChecked", null);
+      setText("pkgTag", null);
+    }
+  }
+
+  function renderOsUpdate(o) {
+    var anchor = $("osUpdateBadge");
+    var plain = $("osUpdateBadgeText");
+    var note = $("osUpdateNote");
+    clearNode(note);
+    anchor.hidden = true;
+    plain.hidden = false;
+    plain.className = "badge is-muted";
+    plain.textContent = "checking updates…";
+    if (!o) return;
+
+    if (!o.checked) {
+      plain.className = "badge is-muted";
+      plain.textContent = "update check unavailable";
+      note.appendChild(document.createTextNode((o.error || "Could not check Ubuntu metadata") + ". "));
+      note.appendChild(linkNode(o.metaLink, "Release metadata"));
+      return;
+    }
+
+    var latest = o.latestLts || {};
+    var label = latest.label || (latest.version ? latest.version + " LTS" : "latest LTS");
+
+    function showBadge(kind, text, href) {
+      plain.hidden = true;
+      anchor.hidden = false;
+      anchor.className = "badge " + kind;
+      anchor.textContent = text;
+      if (href) {
+        anchor.href = href;
+        anchor.removeAttribute("aria-disabled");
+      } else {
+        anchor.removeAttribute("href");
+      }
+    }
+
+    if (o.newSeriesAvailable) {
+      showBadge("is-warn", "↑ " + label + " available", o.releasesLink);
+      note.appendChild(document.createTextNode("Current: " + o.current.pretty + " · latest LTS: " + label + " (" + (latest.name || "—") + "). "));
+      note.appendChild(linkNode(o.upgradeGuide, "Upgrade guide"));
+      note.appendChild(document.createTextNode(" · "));
+      note.appendChild(linkNode(o.releasesLink, "Download"));
+    } else if (o.pointUpdateAvailable) {
+      showBadge("is-info", "point release " + label + " available", o.releasesLink);
+      note.appendChild(document.createTextNode("Current: " + o.current.pretty + " · latest: " + label + ". "));
+      note.appendChild(linkNode(o.releasesLink, "Release notes"));
+    } else {
+      showBadge("is-ok", "up to date", o.releasesLink);
+      note.appendChild(document.createTextNode("Ubuntu " + o.current.full + " is the latest supported LTS (" + label + "). "));
+      note.appendChild(linkNode(o.metaLink, "Version metadata"));
+      if (o.upgradeGuide) {
+        note.appendChild(document.createTextNode(" · "));
+        note.appendChild(linkNode(o.upgradeGuide, "Upgrade guide"));
+      }
+    }
+  }
+
+  function renderPackages(pkg) {
+    if (!pkg) return;
+    S.pkgError = null;
+    setText("pkgTotal", Number(pkg.total || 0).toLocaleString());
+    setText("pkgUpg", Number(pkg.upgradable || 0).toLocaleString());
+    setText("pkgTag", Number(pkg.total || 0).toLocaleString() + " pkg");
+    if (pkg.checkedAt) {
+      setText("pkgChecked", "checked " + fmtClock(pkg.checkedAt));
+      setTitle("pkgChecked", "Inventory collected at " + fmtDate(pkg.checkedAt, true) + (S.tzLabel ? " " + S.tzLabel : ""));
+    } else {
+      setText("pkgChecked", null);
+    }
+
+    var list = $("pkgList");
+    clearNode(list);
+    S.pkgRows = [];
+    var items = pkg.list || [];
+    if (!items.length) {
+      var note = el("div", "pkg-note", "No installed packages were reported.");
+      list.appendChild(note);
+      $("pkgStatus").textContent = "0 packages";
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    items.forEach(function (p) {
+      var row = el("div", "pkg-row");
+      row.setAttribute("role", "listitem");
+      var name = el("span", "pkg-name", p.name);
+      name.title = p.name;
+      var ver = el("span", "pkg-ver", p.version);
+      ver.title = p.version;
+      var cand = el("span");
+      if (p.newVersion) {
+        row.classList.add("is-upg");
+        cand = el("span", "pkg-new", "↑ " + p.newVersion);
+        cand.title = "Installed " + p.version + " → candidate " + p.newVersion;
+      }
+      row.appendChild(name);
+      row.appendChild(ver);
+      row.appendChild(cand);
+      frag.appendChild(row);
+      S.pkgRows.push({ data: p, el: row });
+    });
+    list.appendChild(frag);
+    applyPkgFilter();
+  }
+
+  function applyPkgFilter() {
+    var q = ($("pkgSearch").value || "").trim().toLowerCase();
+    var only = $("pkgOnlyUpg").checked;
+    var shown = 0;
+    for (var i = 0; i < S.pkgRows.length; i++) {
+      var r = S.pkgRows[i];
+      var p = r.data;
+      var match = !q ||
+        p.name.toLowerCase().indexOf(q) >= 0 ||
+        String(p.version).toLowerCase().indexOf(q) >= 0 ||
+        (p.newVersion && String(p.newVersion).toLowerCase().indexOf(q) >= 0);
+      var visible = match && (!only || !!p.newVersion);
+      if (r.el.hidden !== !visible) r.el.hidden = !visible;
+      if (visible) shown++;
+    }
+    var msg = "Showing " + shown.toLocaleString() + " of " + S.pkgRows.length.toLocaleString() + " packages";
+    if (only) msg += " · upgradable only";
+    if (q) msg += " · filter “" + $("pkgSearch").value.trim() + "”";
+    $("pkgStatus").textContent = msg;
+  }
+
+  function renderHardware(hw) {
+    if (!hw) return;
+    var hwError = $("hwError");
+    if (hwError) hwError.hidden = true;
+    var hwBody = $("hwBody");
+    if (hwBody) hwBody.hidden = false;
+    var cpu = hw.cpu || {};
+    var hwCpu = $("hwCpu");
+    clearNode(hwCpu);
+    var cpuRows = [
+      ["Model", cpu.model],
+      ["Vendor", cpu.vendor],
+      ["Cores", cpu.cpus ? cpu.cpus + (cpu.threadsPerCore && cpu.threadsPerCore > 1 ? " threads" : " CPUs") : null],
+      ["Sockets", cpu.sockets],
+      ["Per socket", cpu.coresPerSocket ? cpu.coresPerSocket + " cores × " + (cpu.threadsPerCore || 1) + " threads" : null],
+      ["Cache", cpu.cacheL3],
+      ["Max MHz", cpu.maxMhz ? cpu.maxMhz + " MHz" : null],
+      ["Hypervisor", cpu.hypervisorVendor]
+    ];
+    cpuRows.forEach(function (pair) {
+      if (pair[1] === null || pair[1] === undefined || pair[1] === "") return;
+      var d = el("div");
+      d.appendChild(el("dt", null, pair[0]));
+      d.appendChild(el("dd", null, String(pair[1])));
+      hwCpu.appendChild(d);
+    });
+
+    var gpu = $("hwGpu");
+    clearNode(gpu);
+    var gpus = hw.gpu || [];
+    if (gpus.length) {
+      var ul = el("ul", "hw-list");
+      gpus.forEach(function (g) {
+        var li = el("li");
+        li.appendChild(el("span", "slot", g.slot));
+        li.appendChild(el("span", "txt", g.description));
+        ul.appendChild(li);
+      });
+      gpu.appendChild(ul);
+      var sysLive = (S.live && S.live.system) || {};
+      if (sysLive.virtualization) {
+        gpu.appendChild(el("div", "hw-note", "Adapter is exposed by the " + sysLive.virtualization + " hypervisor" +
+          (gpus.length === 1 && /\[1234:1111\]/.test(gpus[0].description) ? " (QEMU standard VGA, no dedicated GPU)" : "") + "."));
+      }
+    } else {
+      gpu.appendChild(el("span", "hw-note", "No GPU or display controller detected."));
+    }
+
+    var mem = $("hwMem");
+    clearNode(mem);
+    var mm = hw.memoryModules || { available: false, modules: [], reason: "Memory module data unavailable." };
+    if (!mm.available) {
+      mem.appendChild(el("span", "hw-note warn", mm.reason || "Memory module data unavailable."));
+    } else if (!(mm.modules || []).length) {
+      mem.appendChild(el("span", "hw-note", "No populated DIMM records were exposed."));
+    } else {
+      var ulm = el("ul", "hw-list");
+      mm.modules.forEach(function (m) {
+        var li = el("li");
+        li.appendChild(el("span", "slot", m.locator || "DIMM"));
+        var bits = [m.size, m.type, m.speed, m.manufacturer].filter(Boolean).join(" · ");
+        li.appendChild(el("span", "txt", bits));
+        ulm.appendChild(li);
+      });
+      mem.appendChild(ulm);
+    }
+
+    var disks = hw.disks || [];
+    var models = {};
+    disks.forEach(function (d) { if (d.model) models[d.name] = d.model; });
+    var diskWrap = $("hwDisks");
+    clearNode(diskWrap);
+    if (!disks.length) {
+      diskWrap.appendChild(el("span", "hw-note", "No block devices reported."));
+    } else {
+      var table = el("table", "data-table data-table-compact disk-table");
+      var thead = el("thead");
+      var hr = el("tr");
+      ["Device", "Size", "Type", "Model", "Mount"].forEach(function (h) { hr.appendChild(el("th", null, h)); });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+      var tb = el("tbody");
+      disks.forEach(function (d) {
+        var tr = el("tr");
+        var nameTd = el("td");
+        var nm = el("span", "disk-name");
+        if (d.parent) nm.appendChild(el("span", "sub", "└ "));
+        nm.appendChild(document.createTextNode(d.name));
+        nameTd.appendChild(nm);
+        tr.appendChild(nameTd);
+        tr.appendChild(el("td", "mono", fmtBytes(d.size)));
+        tr.appendChild(el("td", null, d.type === "disk" ? (d.rotational ? "HDD" : "SSD") : d.type));
+        tr.appendChild(el("td", null, (d.parent ? models[d.parent] : d.model) || d.model || "—"));
+        var mounts = (d.mounts || []).join(", ");
+        var mtd = el("td", "mono", mounts || "—");
+        if (mounts) mtd.title = mounts;
+        tr.appendChild(mtd);
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      var diskScroll = el("div", "table-scroll");
+      diskScroll.appendChild(table);
+      diskWrap.appendChild(diskScroll);
+    }
+
+    var ports = hw.ports || [];
+    var portWrap = $("hwPorts");
+    clearNode(portWrap);
+    if (!ports.length) {
+      portWrap.appendChild(el("span", "hw-note", "No network ports reported."));
+    } else {
+      var pt = el("table", "data-table data-table-compact ports-table");
+      var pthead = el("thead");
+      var phr = el("tr");
+      ["Interface", "Link", "MAC / addresses"].forEach(function (h) { phr.appendChild(el("th", null, h)); });
+      pthead.appendChild(phr);
+      pt.appendChild(pthead);
+      var ptb = el("tbody");
+      ports.forEach(function (p) {
+        var tr = el("tr");
+        var tdName = el("td", "iface-name");
+        tdName.appendChild(document.createTextNode(p.name));
+        if (p.default) tdName.appendChild(el("span", "badge-mini", "default"));
+        if (p.virtual) tdName.appendChild(el("span", "badge-mini", "virt"));
+        tr.appendChild(tdName);
+        tr.appendChild(el("td", "mono", fmtLink(p.speedMbps)));
+        var addrTd = el("td", "mono ip-cell", [p.mac].concat(p.addresses || []).filter(Boolean).join(" · "));
+        var allAddr = [p.mac].concat(p.addresses || []).filter(Boolean).join(" · ");
+        addrTd.title = allAddr;
+        tr.appendChild(addrTd);
+        ptb.appendChild(tr);
+      });
+      pt.appendChild(ptb);
+      var portScroll = el("div", "table-scroll");
+      portScroll.appendChild(pt);
+      portWrap.appendChild(portScroll);
+    }
+
+    var usb = hw.usb || [];
+    var usbWrap = $("hwUsb");
+    clearNode(usbWrap);
+    if (!usb.length) {
+      usbWrap.appendChild(el("span", "hw-note", "No USB devices detected."));
+    } else {
+      var ulu = el("ul", "hw-list");
+      usb.forEach(function (u) {
+        var li = el("li");
+        li.appendChild(el("span", "slot", "Bus " + pad(u.bus) + " · " + u.id));
+        li.appendChild(el("span", "txt", u.name || "USB device"));
+        ulu.appendChild(li);
+      });
+      usbWrap.appendChild(ulu);
+    }
+
+    var pci = hw.pci || [];
+    setText("hwPciCount", pci.length ? "(" + pci.length + ")" : "");
+    var pciWrap = $("hwPci");
+    clearNode(pciWrap);
+    pci.forEach(function (d) {
+      var li = el("li");
+      li.appendChild(el("span", "slot", d.slot));
+      li.appendChild(el("span", "txt", d.description));
+      pciWrap.appendChild(li);
+    });
+
+    setText("hwTag", (pci.length ? pci.length + " PCI" : "") + (pci.length && usb.length ? " · " : "") + (usb.length ? usb.length + " USB" : "") || "—");
+  }
+
+  // ---------- charts ----------
+  function drawChart(canvas, series, maxValue) {
+    if (!canvas || !canvas.getBoundingClientRect) return;
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.floor(rect.width);
+    var h = Math.floor(rect.height);
+    if (w < 4 || h < 4) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var max = maxValue || 0;
+    if (!max) {
+      series.forEach(function (s) {
+        s.data.forEach(function (v) { if (isFinite(v) && v > max) max = v; });
+      });
+      max = max * 1.18;
+      if (max <= 0) max = 1;
+    }
+
+    ctx.strokeStyle = "rgba(148,163,184,.075)";
+    ctx.lineWidth = 1;
+    for (var g = 1; g <= 3; g++) {
+      var gy = Math.round(h * g / 4) + .5;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    var padX = 1;
+    var padTop = 4;
+    var padBottom = 3;
+    var drawW = w - padX * 2;
+    var drawH = h - padTop - padBottom;
+
+    series.forEach(function (s) {
+      var data = s.data;
+      var n = data.length;
+      if (!n) return;
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        var x = n === 1 ? w - padX : padX + drawW * (i / (n - 1));
+        var v = Math.max(0, Math.min(max, isFinite(data[i]) ? data[i] : 0));
+        var y = padTop + drawH - drawH * (v / max);
+        pts.push([x, y]);
+      }
+      if (s.fill && n > 1) {
+        var grad = ctx.createLinearGradient(0, padTop, 0, padTop + drawH);
+        grad.addColorStop(0, s.fill);
+        grad.addColorStop(1, "rgba(10,15,22,0)");
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], padTop + drawH);
+        pts.forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+        ctx.lineTo(pts[n - 1][0], padTop + drawH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+      var last = pts[n - 1];
+      ctx.beginPath();
+      ctx.arc(last[0], last[1], 2.1, 0, Math.PI * 2);
+      ctx.fillStyle = s.color;
+      ctx.fill();
+    });
+  }
+
+  function drawCharts() {
+    drawChart($("cpuChart"), [{ data: S.hist.cpu, color: "#46a7ea", fill: "rgba(36,135,206,.22)" }], 100);
+    drawChart($("ramChart"), [{ data: S.hist.ram, color: "#34d399", fill: "rgba(52,211,153,.16)" }], 100);
+    drawChart($("netChart"), [
+      { data: S.hist.down, color: "#38bdf8" },
+      { data: S.hist.up, color: "#a78bfa" }
+    ], 0);
+  }
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawCharts, 140);
+  });
+
+  var topbarEl = document.querySelector(".topbar");
+  function syncTopbarHeight() {
+    if (topbarEl) document.documentElement.style.setProperty("--topbar-h", topbarEl.offsetHeight + "px");
+  }
+  syncTopbarHeight();
+  if (topbarEl && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncTopbarHeight).observe(topbarEl);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTopbarHeight);
+  window.addEventListener("resize", syncTopbarHeight);
+  window.addEventListener("orientationchange", syncTopbarHeight);
+  window.addEventListener("load", syncTopbarHeight);
+
+  // ---------- polling ----------
+  function fetchLive(manual) {
+    return fetchJSON(LIVE_URL + (manual ? "&refresh=1" : ""), 20000).then(function (data) {
+      applyLive(data);
+    });
+  }
+
+  function fetchInventory(manual) {
+    if (S.invLoading) return Promise.resolve();
+    S.invLoading = true;
+    return fetchJSON(INV_URL + (manual ? "&refresh=1" : ""), 30000).then(function (data) {
+      if (!data.inventory) throw new Error("Response did not include inventory");
+      S.inv = data.inventory;
+      S.invAt = Date.now();
+      S.invError = null;
+      renderInventory();
+    }).catch(function (err) {
+      S.invError = err;
+      S.invErrAt = Date.now();
+      renderInventoryError();
+    }).then(function () {
+      S.invLoading = false;
+    });
+  }
+
+  function poll(manual) {
+    if (S.busy) {
+      if (manual && !S.manualQueued) {
+        S.manualQueued = true;
+        setBusy(true);
+      }
+      return;
+    }
+    S.busy = true;
+    if (manual) setBusy(true);
+    function finish() {
+      S.busy = false;
+      if (S.manualQueued) {
+        S.manualQueued = false;
+        poll(true);
+      } else if (manual) {
+        setBusy(false);
+      }
+    }
+    fetchLive(manual).catch(function (err) {
+      markOffline(err);
+    }).then(function () {
+      var needInv = manual || (S.inv
+        ? (Date.now() - S.invAt > INV_MAX_AGE_MS)
+        : (Date.now() - S.invErrAt > 30000));
+      return needInv ? fetchInventory(manual) : null;
+    }).then(finish, finish);
+  }
+
+  // uptime / clock ticker
+  setInterval(function () {
+    if (S.bootTime) $("uptimeValue").textContent = fmtUptime(serverNow() - S.bootTime);
+    if (S.live) {
+      $("serverClock").textContent = fmtClock(serverNow()) + (S.tzLabel ? " " + S.tzLabel : "");
+    }
+  }, 1000);
+
+  setInterval(function () {
+    if (!document.hidden) poll(false);
+  }, POLL_MS);
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && Date.now() - S.lastOk > POLL_MS) poll(false);
+  });
+
+  $("refreshBtn").addEventListener("click", function () { poll(true); });
+  $("bootRetry").addEventListener("click", function () { poll(true); });
+  $("pkgSearch").addEventListener("input", applyPkgFilter);
+  $("pkgOnlyUpg").addEventListener("change", applyPkgFilter);
+
+  poll(false);
+})();
+</script>
+</body>
+</html>
