@@ -13,7 +13,12 @@ header('X-Content-Type-Options: nosniff');
 @ini_set('display_errors', '0');
 @set_time_limit(30);
 
-const APP_VERSION = '1.0.0';
+$versionFile = __DIR__ . '/VERSION';
+$appVersion = is_readable($versionFile) ? trim((string)file_get_contents($versionFile)) : '1.1.0';
+if (!preg_match('/^\d+\.\d+\.\d+$/', $appVersion)) {
+    $appVersion = '1.1.0';
+}
+define('APP_VERSION', $appVersion);
 const TTL_PACKAGES = 600;
 const TTL_HARDWARE = 3600;
 const TTL_OSUPDATE = 21600;

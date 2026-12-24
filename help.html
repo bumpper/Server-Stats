@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<meta name="app-version" content="1.1.0">
+<title>Server Stats Help · radius.center</title>
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #0a0f16;
+    --panel: #0f1823;
+    --panel-2: #122030;
+    --line: #1c2a3a;
+    --text: #e6edf5;
+    --muted: #93a4b8;
+    --dim: #64778c;
+    --brand: #2487ce;
+    --brand-soft: #46a7ea;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1100px 520px at 12% -12%, #0f2333 0%, transparent 62%),
+      radial-gradient(900px 480px at 108% -20%, #101b2b 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand-soft); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(148, 163, 184, .12);
+    border: 1px solid rgba(148, 163, 184, .14);
+    font-size: .92em;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: #0a131d;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 26px 22px 56px; }
+
+  header.hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(18, 32, 48, .92), rgba(15, 24, 35, .92));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .logo {
+    width: 36px; height: 36px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(140deg, #1d5e93, #0e2a44 55%, #0c1c2d);
+    border: 1px solid #275a84;
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 4px 14px rgba(0,0,0,.35);
+  }
+  .logo svg { width: 22px; height: 22px; display: block; }
+  .brand-name { font-weight: 650; letter-spacing: .2px; font-size: 15px; display: block; }
+  .brand-sub { color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; display: block; }
+  .version {
+    display: inline-block;
+    margin: 0 0 10px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    color: #8ec9f2;
+    background: rgba(36, 135, 206, .16);
+    border: 1px solid rgba(70, 167, 234, .42);
+  }
+  h1 { margin: 0; font-size: clamp(24px, 3.6vw, 32px); letter-spacing: -.01em; line-height: 1.15; }
+  .tagline { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; max-width: 54ch; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid #26405a;
+    background: linear-gradient(180deg, #162536, #101c2a);
+    color: var(--text);
+    font-size: 12.5px; font-weight: 600;
+    min-height: 36px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .btn:hover { border-color: #33608a; background: linear-gradient(180deg, #1a2c40, #12202f); text-decoration: none; }
+  .btn:focus-visible { outline: 2px solid var(--brand-soft); outline-offset: 2px; }
+
+  nav.toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 0;
+  }
+  nav.toc a {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(15, 24, 35, .7);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  nav.toc a:hover { color: var(--text); border-color: #33608a; text-decoration: none; }
+
+  section {
+    margin-top: 16px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(15, 24, 35, .88);
+  }
+  section h2 { margin: 0 0 8px; font-size: 17px; letter-spacing: .01em; }
+  section h3 { margin: 16px 0 4px; font-size: 14px; color: #cfe0f0; }
+  section p { margin: 8px 0 0; color: var(--muted); }
+  section p strong, section li strong { color: var(--text); }
+  section ul, section ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+  section li { margin: 5px 0; }
+  section li::marker { color: var(--dim); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  td { color: var(--muted); }
+  td:first-child { color: var(--text); white-space: nowrap; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+
+  .note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(251, 191, 36, .32);
+    background: rgba(251, 191, 36, .07);
+    color: #e8d5a8;
+    font-size: 13px;
+  }
+  .note strong { color: #fde68a; }
+
+  footer.foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 22px;
+    padding: 14px 4px 0;
+    color: var(--dim);
+    font-size: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 12px 40px; }
+    header.hero { padding: 18px 16px; border-radius: 14px; }
+    section { padding: 16px 15px; }
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+    tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    tr:last-child { border-bottom: 0; }
+    td { border: 0; padding: 2px 0; }
+    td:first-child { white-space: normal; }
+    header.hero .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#8ec9f2" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8.2" opacity=".9"/>
+            <circle cx="12" cy="12" r="3.1" fill="#8ec9f2" stroke="none" opacity=".95"/>
+            <path d="M12 3.8v3.2M20.2 12h-3.1M12 20.2v-3.2M3.8 12h3.1" stroke-linecap="round" opacity=".65"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-name">radius.center</span>
+          <span class="brand-sub">server dashboard</span>
+        </span>
+      </div>
+      <p class="version" id="versionBadge">Version 1.1.0</p>
+      <h1>Server Stats Help</h1>
+      <p class="tagline">What the dashboard shows, how to read it, and how to install or update it on your own Linux server.</p>
+    </div>
+    <a class="btn" href="server-stats.html">&#8592; Back to the dashboard</a>
+  </header>
+
+  <nav class="toc" aria-label="Help sections">
+    <a href="#overview">Overview</a>
+    <a href="#using">Using the dashboard</a>
+    <a href="#status">Status &amp; offline mode</a>
+    <a href="#install">Installing</a>
+    <a href="#android">Android app</a>
+    <a href="#auth">Protecting it</a>
+    <a href="#troubleshooting">Troubleshooting</a>
+  </nav>
+
+  <section id="overview">
+    <h2>What the dashboard shows</h2>
+    <p>Server Stats is a self-hosted, read-only view of one Linux machine. The page polls <code>stats.php</code> every 5 seconds for live numbers and fetches slower inventory data in the background.</p>
+    <ul>
+      <li><strong>Live status</strong> — online/offline, time since last boot, server clock, load averages, and the top processes by CPU and memory.</li>
+      <li><strong>CPU</strong> — model, cores, cache, current utilization, and a rolling 10-minute chart.</li>
+      <li><strong>Memory</strong> — total, used, free, available, buffers, cached, and swap, with a rolling chart.</li>
+      <li><strong>Network</strong> — upload and download rates, totals since boot, per-interface counters, and a rolling chart.</li>
+      <li><strong>Storage</strong> — per-filesystem size, used, free, percentage, and aggregate totals.</li>
+      <li><strong>Operating system</strong> — distribution, kernel, architecture, virtualization, web server, PHP version, and a check for newer Ubuntu LTS/point releases.</li>
+      <li><strong>Installed packages</strong> — Debian/Ubuntu packages with installed version, newer available version, search, and an <em>Upgradable only</em> filter.</li>
+      <li><strong>Hardware inventory</strong> — CPU, GPU, memory modules, disks, network ports, USB devices, and a collapsible PCI device list.</li>
+    </ul>
+  </section>
+
+  <section id="using">
+    <h2>Using the dashboard</h2>
+    <ul>
+      <li><strong>Automatic refresh</strong> — live data updates every 5 seconds. Automatic refreshes are silent: the Refresh button stays labeled <em>Refresh</em>.</li>
+      <li><strong>Manual refresh</strong> — press <strong>Refresh</strong> to poll immediately. While a manual refresh runs, the button shows <em>Refreshing…</em> and is disabled. Pressing it during an automatic poll queues a manual refresh as soon as that poll finishes.</li>
+      <li><strong>Charts</strong> — each chart keeps the last 120 samples (about 10 minutes at 5 seconds per sample). Reloading the page starts a fresh chart.</li>
+      <li><strong>Section navigation</strong> — the row of section links near the top stays visible while scrolling; on phones the tables stack into cards.</li>
+      <li><strong>Package filters</strong> — type in the filter box to match a package name or version, and tick <em>Upgradable only</em> to see packages with a newer version available.</li>
+      <li><strong>Inventory caching</strong> — packages are cached for 10 minutes and hardware for 1 hour (the Ubuntu release check for 6 hours), so those panels update less often than the live numbers. A manual refresh does not bypass the cache; use <code>stats.php?refresh=1</code> to force fresh inventory.</li>
+    </ul>
+  </section>
+
+  <section id="status">
+    <h2>Status &amp; offline mode</h2>
+    <table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Connecting…</td><td>The first request is still in flight.</td></tr>
+        <tr><td>Online</td><td>The last live poll succeeded and the server answered.</td></tr>
+        <tr><td>Offline</td><td>A poll failed. An offline banner appears and the page retries every 5 seconds until the server answers again.</td></tr>
+      </tbody>
+    </table>
+    <p><em>Last contact</em> shows the time of the most recent successful poll using the server's clock. The footer shows the exact timestamp of the sample currently on screen.</p>
+    <p>If a panel cannot load, the page shows a diagnostic panel with the failing request and a <strong>Retry</strong> button instead of hiding the error.</p>
+  </section>
+
+  <section id="install">
+    <h2>Installing on your own server</h2>
+    <p>The app is a single PHP collector plus static HTML, CSS, and JavaScript. It needs a <strong>Linux</strong> web server with <strong>PHP 8.0 or newer</strong> and <code>shell_exec</code> enabled; Ubuntu 24.04 with Apache 2.4 is the tested platform. There is no database, no build step, and no third-party JavaScript. Node.js is <em>not</em> required.</p>
+    <p>Two install scripts pull the latest release from GitHub and deploy it to <code>&lt;web root&gt;/server-stats</code>:</p>
+    <h3>Linux and macOS (bash)</h3>
+    <pre><code>cd server-stats
+./INSTALL.sh</code></pre>
+    <p>Options: <code>--yes</code>, <code>--dry-run</code>, <code>--webroot DIR</code>, <code>--server apache|nginx</code>.</p>
+    <h3>Windows (PowerShell)</h3>
+    <pre><code>powershell -ExecutionPolicy Bypass -File .\INSTALL.ps1</code></pre>
+    <p>Options: <code>-Yes</code>, <code>-DryRun</code>, <code>-WebRoot DIR</code>.</p>
+    <div class="note"><strong>Linux only for real stats:</strong> the collector reads Linux sources such as <code>/proc</code>, <code>df</code>, <code>dpkg</code>/<code>apt</code>, and <code>systemd</code>. Installing on Windows or macOS is useful for previewing the page only — most stats will be empty or unavailable there.</div>
+    <p>Both scripts detect the operating system and package manager, check the prerequisites (Git, a web server, PHP, and the Linux tools the collector calls), explain why each is needed, offer to install anything missing with the latest stable version from the package manager, and offer an optional upgrade when a newer stable version is available. They also help configure HTTP Basic Auth when Apache is used.</p>
+    <p>Manual install: copy <code>server-stats.html</code>, <code>stats.php</code>, <code>VERSION</code>, <code>help.html</code>, <code>manifest.json</code>, <code>icons/</code>, <code>favicon.png</code>, <code>index.html</code>, and <code>.htaccess</code> into your web folder, make sure PHP executes there, and create the password file referenced by <code>.htaccess</code>.</p>
+  </section>
+
+  <section id="android">
+    <h2>Android app</h2>
+    <p><a href="server-stats.apk">Download server-stats.apk</a> and sideload it (allow <em>Install unknown apps</em> for your browser or file manager), or use <code>adb install server-stats.apk</code>.</p>
+    <ul>
+      <li>The APK is a Trusted Web Activity that loads <code>https://radius.center/server-stats/server-stats.html</code> full-screen. Web updates appear in the installed app automatically; the APK is rebuilt on each release to keep its version in step.</li>
+      <li><strong>Basic Auth:</strong> if the dashboard is protected, the app shows the normal browser sign-in screen the first time. There is no separate login inside the app.</li>
+      <li>The package is <code>center.radius.serverstats</code>. Its signing certificate is verified through <code>https://radius.center/.well-known/assetlinks.json</code>; if that entry is missing, Android opens the page in a Chrome tab instead of full-screen.</li>
+      <li>An iOS <code>.ipa</code> has not been built yet; it has to be packaged on macOS and will be added when the app is updated from a Mac.</li>
+    </ul>
+  </section>
+
+  <section id="auth">
+    <h2>Protecting the dashboard</h2>
+    <p>The dashboard exposes hostnames, addresses, installed packages, and hardware details, so it is meant to sit behind authentication. The included <code>.htaccess</code> turns on HTTP Basic Auth for Apache:</p>
+    <pre><code>sudo htpasswd -c /etc/apache2/.htpasswd-radius-stats yourusername
+sudo chown root:www-data /etc/apache2/.htpasswd-radius-stats
+sudo chmod 640 /etc/apache2/.htpasswd-radius-stats</code></pre>
+    <ul>
+      <li>Keep the password file <strong>outside the web root</strong>; <code>.htaccess</code> expects <code>/etc/apache2/.htpasswd-radius-stats</code>.</li>
+      <li>To change a password later, omit <code>-c</code>: <code>sudo htpasswd /etc/apache2/.htpasswd-radius-stats yourusername</code>.</li>
+      <li>Use HTTPS. Over plain HTTP the credentials are sent in cleartext.</li>
+      <li>If you use Nginx, <code>.htaccess</code> is ignored; configure equivalent <code>auth_basic</code> rules in your server block.</li>
+      <li>The dashboard sends only the requests needed to load its own files and <code>stats.php</code>; it has no analytics, fonts, or scripts from other sites. Search engines are asked not to index it with <code>noindex,nofollow</code>, but authentication is the real protection.</li>
+    </ul>
+  </section>
+
+  <section id="troubleshooting">
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li><strong>Browser keeps asking for a username and password</strong> — check that the password file exists, is readable by the web server user, and matches <code>AuthUserFile</code> in <code>.htaccess</code>.</li>
+      <li><strong>Page shows raw PHP code or downloads <code>stats.php</code></strong> — PHP is not being executed for the folder. On Apache, enable PHP (for example <code>libapache2-mod-php</code> on Ubuntu) and reload Apache.</li>
+      <li><strong>Every card is empty or the diagnostic panel mentions <code>stats.php</code></strong> — request <code>/server-stats/stats.php?section=live</code> directly to see the JSON. A 500 usually means <code>shell_exec</code> is disabled or PHP is older than 8.0. Check the web server error log.</li>
+      <li><strong>Some live values are missing</strong> — verify <code>cat /proc/stat</code>, <code>df</code>, and <code>ps</code> work as the web server user. The collector is read-only and runs standard tools; no special privileges are required.</li>
+      <li><strong>No packages or upgrades listed</strong> — the package inventory uses <code>dpkg-query</code> and <code>apt</code>, so it only works on Debian/Ubuntu. On other distributions the panel simply stays empty.</li>
+      <li><strong>Memory module details are missing</strong> — <code>dmidecode</code> usually needs root; totals still work without it.</li>
+      <li><strong>Newer Ubuntu release check is blank</strong> — that check fetches <code>changelogs.ubuntu.com</code>; without outbound HTTPS the page degrades gracefully and skips it.</li>
+      <li><strong>A new version is not showing</strong> — files are served from the web folder, so copy the updated files there and reload with a hard refresh. The footer version comes from <code>VERSION</code> via <code>stats.php</code>.</li>
+      <li><strong>Android app opens in a Chrome tab instead of full-screen</strong> — the Digital Asset Links entry for <code>center.radius.serverstats</code> is missing or does not match the APK's signing certificate; merge <code>assetlinks.json</code> from the Android build into the live <code>/.well-known/assetlinks.json</code>.</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>radius-stats <span class="mono" id="appVersion">1.1.0</span> · <a href="server-stats.html">dashboard</a> · <a href="README.md">README</a></span>
+    <span>Live sample every 5 s · packages cached 10 min · hardware cached 1 h</span>
+  </footer>
+</main>
+<script>
+(function () {
+  fetch("VERSION", { cache: "no-store" }).then(function (r) {
+    return r.ok ? r.text() : "";
+  }).then(function (text) {
+    var v = (text || "").trim();
+    if (!/^\d+\.\d+\.\d+$/.test(v)) return;
+    document.getElementById("versionBadge").textContent = "Version " + v;
+    document.getElementById("appVersion").textContent = v;
+    var meta = document.querySelector('meta[name="app-version"]');
+    if (meta) meta.setAttribute("content", v);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

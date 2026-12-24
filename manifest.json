@@ -1,0 +1,19 @@
+{
+  "name": "Server Stats — radius.center",
+  "short_name": "Server Stats",
+  "description": "Live Linux server dashboard: status, uptime, CPU, memory, network, storage, OS, packages, and hardware.",
+  "id": "./",
+  "start_url": "./server-stats.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0a0f16",
+  "theme_color": "#0a0f16",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
