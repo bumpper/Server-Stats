@@ -1,0 +1,3 @@
+# Build projects kept alongside the web app, never deployed or pushed.
+server-stats-android/
+server-stats-ios/

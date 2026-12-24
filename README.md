@@ -24,7 +24,7 @@ Server Stats shows what is happening on a Linux machine and what is installed on
 - **Help page** &mdash; `help.html` explains every panel, requirements, installation, the Android app, authentication, and troubleshooting; the dashboard header links to it.
 - **Version tracking** &mdash; `VERSION` is the single source of truth; the dashboard footer and the help page show the running version.
 - **Android app** &mdash; `server-stats.apk` (Trusted Web Activity) wraps the live dashboard in a native shell that updates with the web app.
-- **iOS app project** &mdash; `server-stats.ipa` is built on macOS from the sibling `server-stats-ios` WKWebView project (see [iOS app](#ios-app)).
+- **iOS app project** &mdash; `server-stats.ipa` is built on macOS from the `server-stats-ios` WKWebView project inside this folder (see [iOS app](#ios-app)).
 - **Installers** &mdash; `INSTALL.sh` (Linux / macOS) and `INSTALL.ps1` (Windows) check prerequisites, offer installs and optional upgrades, and deploy from GitHub.
 - **Optional HTTP Basic Auth** via the included `.htaccess`.
 - **No dependencies** on the front end; it polls a JSON endpoint and renders everything in vanilla JavaScript.
@@ -134,11 +134,11 @@ Then point `AuthUserFile` in `.htaccess` at that path and reload Apache. Keep th
 Rebuilding on every update (build machine, not the web server):
 
 ```bash
-cd ../server-stats-android
+cd server-stats-android
 ./build-apk.sh
 ```
 
-The build reads `../server-stats/VERSION`, regenerates the TWA manifest with `gen.js`, builds and signs the release APK with `keystore.jks` (alias `serverstats`), and copies `server-stats.apk` into this folder. It needs Node.js, JDK 17, Android SDK build-tools/platform, and the keystore. **Back up `keystore.jks` and keep `keystore-credentials.txt` private** (both live outside this repo): losing the key prevents update installs, and anyone with it can sign as this app.
+The build reads `../VERSION`, regenerates the TWA manifest with `gen.js`, builds and signs the release APK with `keystore.jks` (alias `serverstats`), and copies `server-stats.apk` into the parent `server-stats/` folder. It needs Node.js, JDK 17, Android SDK build-tools/platform, and the keystore. **Back up `keystore.jks` and keep `keystore-credentials.txt` private** (the folder is ignored by git): losing the key prevents update installs, and anyone with it can sign as this app.
 
 ## iOS app
 
@@ -147,11 +147,11 @@ The build reads `../server-stats/VERSION`, regenerates the TWA manifest with `ge
 On a Mac:
 
 ```bash
-cd ../server-stats-ios
+cd server-stats-ios
 ./build-ipa.sh                  # or: APPLE_TEAM_ID=XXXXXXXXXX ./build-ipa.sh
 ```
 
-The script reads `../server-stats/VERSION`, sets `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (`major*10000 + minor*100 + patch`), generates the Xcode project with XcodeGen, archives, exports, and writes `../server-stats/server-stats.ipa` for deploying with the web folder. It needs Xcode, XcodeGen (`brew install xcodegen`), and an Apple Developer Team ID for automatic signing. `EXPORT_METHOD=app-store-connect ./build-ipa.sh` exports for TestFlight/App Store.
+The script reads `../VERSION`, sets `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` (`major*10000 + minor*100 + patch`), generates the Xcode project with XcodeGen, archives, exports, and writes `../server-stats.ipa` for deploying with the web folder. It needs Xcode, XcodeGen (`brew install xcodegen`), and an Apple Developer Team ID for automatic signing. `EXPORT_METHOD=app-store-connect ./build-ipa.sh` exports for TestFlight/App Store.
 
 Alternative without a native build: open the dashboard in Safari, tap **Share**, and choose **Add to Home Screen**; `manifest.json` and `icons/` provide the installable PWA experience.
 
@@ -171,15 +171,15 @@ Where the version comes from at runtime and build time:
 | Dashboard footer (`#appVersion`) | API `env.version`; static fallback `1.1.0` |
 | `help.html` version badge, footer, and meta tag | fetches `VERSION`; static fallback `1.1.0` |
 | `INSTALL.sh` / `INSTALL.ps1` summary | clone's `VERSION` |
-| Android APK `versionName` / `versionCode` | `../server-stats-android/build-apk.sh` reads `VERSION` |
-| iOS IPA `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` | `../server-stats-ios/build-ipa.sh` reads `VERSION` |
+| Android APK `versionName` / `versionCode` | `server-stats-android/build-apk.sh` reads `VERSION` |
+| iOS IPA `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` | `server-stats-ios/build-ipa.sh` reads `VERSION` |
 
 ### Release checklist
 
 1. Bump `VERSION` (for example `1.1.0` &rarr; `1.2.0`).
 2. Update the static fallback strings (`<meta name="app-version">` and visible version text in `server-stats.html` and `help.html`) and the **Current version** line at the top of this README.
-3. Rebuild the Android APK: `cd ../server-stats-android && ./build-apk.sh` (confirm the keystore fingerprint still matches `assetlinks.json`).
-4. On macOS, rebuild the iOS IPA: `cd ../server-stats-ios && ./build-ipa.sh`. On Windows/Linux, skip this step until the next update from a Mac.
+3. Rebuild the Android APK: `cd server-stats-android && ./build-apk.sh` (confirm the keystore fingerprint still matches `assetlinks.json`).
+4. On macOS, rebuild the iOS IPA: `cd server-stats-ios && ./build-ipa.sh`. On Windows/Linux, skip this step until the next update from a Mac.
 5. Push the web folder to GitHub (`bumpper/Server-Stats`) and deploy the runtime files to the web server.
 6. Add a row to the version history below.
 
@@ -222,16 +222,17 @@ Responses are `application/json` with `Cache-Control: no-store`.
 | `manifest.json` | PWA manifest (installable web app) |
 | `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png` | PWA icons |
 | `server-stats.apk` | Signed Android app (Trusted Web Activity) |
-| `server-stats.ipa` | iOS app (built on macOS via `../server-stats-ios/build-ipa.sh`; not in repo until built) |
+| `server-stats.ipa` | iOS app (built on macOS via `server-stats-ios/build-ipa.sh`; not in repo until built) |
 | `index.html` | Optional redirect from `/server-stats/` |
 | `favicon.png` | Dashboard icon |
 | `.htaccess` | HTTP Basic Auth and `.ht*` denial |
 | `INSTALL.sh` | Installer for Linux (macOS preview only) |
 | `INSTALL.ps1` | Installer for Windows (preview only) |
+| `.gitignore` | Keeps the two build projects out of git |
 | `LICENSE` | MIT license |
 | `README.md` | This file |
 
-The sibling `../server-stats-android/` (TWA build) and `../server-stats-ios/` (XcodeGen project) folders are build projects, not part of the deployed web folder. They hold the signing keystore and credentials; never commit or serve them.
+The `server-stats-android/` (TWA build) and `server-stats-ios/` (XcodeGen project) folders are build projects inside this folder, listed in `.gitignore` so they are not committed or cloned by the installers. They hold the signing keystore and credentials; never commit, deploy, or serve them.
 
 ## Security notes
 
